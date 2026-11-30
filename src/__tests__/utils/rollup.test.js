@@ -67,8 +67,8 @@ describe("copy helpers", () => {
     test("rank lines by placement", () => {
         expect(rankLine(1, 87)).toMatch("main character");
         expect(rankLine(3, 87)).toMatch("podium");
-        expect(rankLine(10, 87)).toBe("top 12% of stroller pushers. we love to see it.");
-        expect(rankLine(80, 87)).toMatch("every mile counts");
+        expect(rankLine(10, 87)).toBe("That's the top 12% of stroller runners. Nice work.");
+        expect(rankLine(80, 87)).toMatch("every little bit counts");
     });
     test("cleanTitle strips hashtags including partial distances", () => {
         expect(cleanTitle("Sunday run #strollerstats(2.5) #packmiles")).toBe("Sunday run");
@@ -89,8 +89,8 @@ describe("buildSlides", () => {
     });
 
     test("intro mentions the user's units", () => {
-        expect(buildSlides(baseData)[0].sub).toBe("let's look back at your 2026 stroller miles.");
-        expect(buildSlides({ ...baseData, distance_unit: "kilometer" })[0].sub).toBe("let's look back at your 2026 stroller kilometers.");
+        expect(buildSlides(baseData)[0].sub).toBe("Let's look back at your 2026 stroller miles.");
+        expect(buildSlides({ ...baseData, distance_unit: "kilometer" })[0].sub).toBe("Let's look back at your 2026 stroller kilometers.");
     });
 
     test("uses kilometers when the user prefers them", () => {
@@ -102,7 +102,7 @@ describe("buildSlides", () => {
     test("rank slide says which year it covers", () => {
         const rank = buildSlides(baseData).find((s) => s.key === "rank");
         expect(rank.eyebrow).toBe("2026 LEADERBOARD RANK");
-        expect(rank.headline).toBe("of 87 stroller pushers in 2026");
+        expect(rank.headline).toBe("out of 87 stroller runners in 2026");
     });
 
     test("adds a pack slide when there are pack miles", () => {
@@ -134,6 +134,12 @@ describe("buildSlides", () => {
 
     test("returns no slides when there's nothing to show", () => {
         expect(buildSlides({ ...baseData, stroller: { ...baseData.stroller, total_distance: 0 }, pack: null })).toEqual([]);
+    });
+
+    test("longest slide reads well when the title is only hashtags", () => {
+        const stroller = { ...baseData.stroller, longest: { ...baseData.stroller.longest, title: "#strollerstats" } };
+        const longest = buildSlides({ ...baseData, stroller }).find((s) => s.key === "longest");
+        expect(longest.sub).toBe("That was your longest run with the stroller. Smashed it.");
     });
 
     test("longest slide quotes the cleaned-up title", () => {

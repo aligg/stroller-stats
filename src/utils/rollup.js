@@ -44,8 +44,8 @@ export const rankLine = (rank, participants) => {
     if (rank === 1) return "👑 main character behavior";
     if (rank <= 3) return "🏆 podium energy";
     const percentile = Math.ceil((rank / participants) * 100);
-    if (percentile <= 50) return `top ${percentile}% of stroller pushers. we love to see it.`;
-    return "every mile counts and yours did 💙";
+    if (percentile <= 50) return `That's the top ${percentile}% of stroller runners. Nice work.`;
+    return "every little bit counts💙";
 };
 
 export const routeLine = (meters, unit) => {
@@ -89,8 +89,8 @@ export const buildSlides = (data) => {
         key: "intro",
         emoji: "🐣",
         eyebrow: `STROLLER ROLL UP ${year}`,
-        headline: `hey ${data.first_name} 👋 you've been on a roll!`,
-        sub: `let's look back at your ${year} ${hasStroller ? "stroller" : "carrier"} ${unit}s.`,
+        headline: `Hey ${data.first_name} 👋 you've been on a roll!`,
+        sub: `Let's look back at your ${year} ${hasStroller ? "stroller" : "carrier"} ${unit}s.`,
     }];
 
     if (hasStroller) {
@@ -114,14 +114,14 @@ export const buildSlides = (data) => {
             eyebrow: "LONGEST PUSH",
             big: formatDistance(longest.distance, isKm),
             headline: `${unit}s on ${new Date(longest.start_date).toLocaleDateString("en-US", { month: "long", day: "numeric" })}`,
-            sub: `${title ? `"${title}" — ` : ""}one whole ${sportLabel(longest.sport_type)} with the stroller. the baby slept through it (probably).`,
+            sub: `${title ? `"${title}"` : "That"} was your longest ${sportLabel(longest.sport_type)} with the stroller. Smashed it.`,
         });
         const { busiest_month: busiest } = stroller;
         slides.push({
             key: "busiest",
             eyebrow: "BUSIEST MONTH",
             headline: `${monthName(busiest.month)} was your month.`,
-            sub: `${formatDistance(busiest.distance, isKm)} ${unit}s. hot stroller ${seasonForMonth(busiest.month)} 🔥`,
+            sub: `${formatDistance(busiest.distance, isKm)} ${unit}s for a strong stroller ${seasonForMonth(busiest.month)} 💪`,
         });
     }
 
@@ -131,7 +131,7 @@ export const buildSlides = (data) => {
             eyebrow: `CARRIER ${unit.toUpperCase()}S`,
             big: formatDistance(pack.total_distance, isKm),
             headline: `${unit}s with baby in the carrier`,
-            sub: "core strength unlocked 💪",
+            sub: "Getting after that trail time eh?🌲🧘‍♀️",
         });
     }
 
@@ -140,7 +140,7 @@ export const buildSlides = (data) => {
             key: "rank",
             eyebrow: `${year} LEADERBOARD RANK`,
             big: `#${leaderboard.rank}`,
-            headline: `of ${leaderboard.participants} stroller pushers in ${year}`,
+            headline: `out of ${leaderboard.participants} stroller runners in ${year}`,
             sub: rankLine(leaderboard.rank, leaderboard.participants),
         });
     } else if (!leaderboard.opted_in) {
