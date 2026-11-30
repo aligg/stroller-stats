@@ -5,7 +5,7 @@ const MARATHON_METERS = 42195;
 const TRACK_LAP_METERS = 400;
 
 // In January people still want last year's recap.
-export const defaultWrappedYear = (now = new Date()) =>
+export const defaultRollUpYear = (now = new Date()) =>
     now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
 
 export const formatDistance = (meters, isKilometers, maxDigits = 1) =>
@@ -71,11 +71,11 @@ export const shareText = (data) => {
     const total = stroller.total_distance > 0
         ? `${formatDistance(stroller.total_distance, isKm)} stroller ${data.distance_unit}s`
         : `${formatDistance(pack.total_distance, isKm)} carrier ${data.distance_unit}s`;
-    return `my ${data.year} stroller wrapped: ${total} 🐣 get yours at strollerstats.com`;
+    return `my ${data.year} stroller roll up: ${total} 🐣 get yours at strollerstats.com/rollup`;
 };
 
 /**
- * Story slides for a Wrapped response. Returns [] when there's nothing to show.
+ * Story slides for a Roll Up response. Returns [] when there's nothing to show.
  * The share card is always the last slide ({ key: "share" }).
  */
 export const buildSlides = (data) => {
@@ -90,8 +90,8 @@ export const buildSlides = (data) => {
     const slides = [{
         key: "intro",
         emoji: "🐣",
-        eyebrow: `STROLLER WRAPPED ${year}`,
-        headline: `hey ${data.first_name} 👋`,
+        eyebrow: `STROLLER ROLL UP ${year}`,
+        headline: `hey ${data.first_name} 👋 you've been on a roll!`,
         sub: `let's look back at your ${year} ${hasStroller ? "stroller" : "carrier"} ${unit}s.`,
     }];
 

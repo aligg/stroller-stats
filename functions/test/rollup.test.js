@@ -1,6 +1,6 @@
 const {describe, it} = require("node:test");
 const assert = require("node:assert");
-const {computeWrapped} = require("../wrapped");
+const {computeRollup} = require("../rollup");
 
 const ME = 1;
 
@@ -15,9 +15,9 @@ const activity = (overrides) => ({
   ...overrides,
 });
 
-describe("computeWrapped", () => {
+describe("computeRollup", () => {
   it("returns empty stats for a user with no activities", () => {
-    const result = computeWrapped({activities: [], leaderboardUserIds: null, userId: ME});
+    const result = computeRollup({activities: [], leaderboardUserIds: null, userId: ME});
     assert.strictEqual(result.stroller.total_distance, 0);
     assert.strictEqual(result.stroller.activity_count, 0);
     assert.strictEqual(result.stroller.longest, null);
@@ -27,7 +27,7 @@ describe("computeWrapped", () => {
   });
 
   it("totals runs (including trail runs) and walks separately", () => {
-    const result = computeWrapped({
+    const result = computeRollup({
       activities: [
         activity({distance: 5000, sport_type: "Run"}),
         activity({distance: 8000, sport_type: "TrailRun"}),
@@ -45,7 +45,7 @@ describe("computeWrapped", () => {
   });
 
   it("averages run speed across runs, weighted by distance", () => {
-    const result = computeWrapped({
+    const result = computeRollup({
       activities: [
         activity({distance: 5000, average_speed: 2.5}), // 2000 s
         activity({distance: 10000, average_speed: 2}), // 5000 s
@@ -59,7 +59,7 @@ describe("computeWrapped", () => {
   });
 
   it("has no run speed without runs", () => {
-    const result = computeWrapped({
+    const result = computeRollup({
       activities: [activity({sport_type: "Walk", average_speed: 1.5})],
       leaderboardUserIds: null,
       userId: ME,
@@ -68,7 +68,7 @@ describe("computeWrapped", () => {
   });
 
   it("finds the longest stroller activity", () => {
-    const result = computeWrapped({
+    const result = computeRollup({
       activities: [
         activity({distance: 5000}),
         activity({distance: 21097, start_date: "2026-04-06T15:00:00Z", title: "Half!"}),
@@ -85,7 +85,7 @@ describe("computeWrapped", () => {
   });
 
   it("picks the busiest month by total distance, not activity count", () => {
-    const result = computeWrapped({
+    const result = computeRollup({
       activities: [
         activity({distance: 1000, start_date: "2026-01-02T10:00:00Z"}),
         activity({distance: 1000, start_date: "2026-01-03T10:00:00Z"}),
@@ -98,7 +98,7 @@ describe("computeWrapped", () => {
   });
 
   it("reports pack stats only when the user has pack activities", () => {
-    const result = computeWrapped({
+    const result = computeRollup({
       activities: [
         activity({distance: 5000}),
         activity({distance: 2000, sport_type: "Hike", is_stroller: false, is_pack: true}),
@@ -112,7 +112,7 @@ describe("computeWrapped", () => {
   });
 
   it("handles a pack-only year", () => {
-    const result = computeWrapped({
+    const result = computeRollup({
       activities: [activity({sport_type: "Hike", is_stroller: false, is_pack: true})],
       leaderboardUserIds: null,
       userId: ME,
@@ -130,7 +130,7 @@ describe("computeWrapped", () => {
       {user_id: 3, distance: 50000, is_stroller: false},
       {user_id: 4, distance: 99000, is_stroller: true},
     ];
-    const result = computeWrapped({
+    const result = computeRollup({
       activities: [],
       yearActivities,
       leaderboardUserIds: new Set([ME, 2, 3]),
@@ -140,7 +140,7 @@ describe("computeWrapped", () => {
   });
 
   it("gives tied users the same rank", () => {
-    const result = computeWrapped({
+    const result = computeRollup({
       activities: [],
       yearActivities: [
         {user_id: ME, distance: 10000, is_stroller: true},
@@ -153,7 +153,7 @@ describe("computeWrapped", () => {
   });
 
   it("has no rank for an opted-in user with no stroller distance", () => {
-    const result = computeWrapped({
+    const result = computeRollup({
       activities: [],
       yearActivities: [{user_id: 2, distance: 10000, is_stroller: true}],
       leaderboardUserIds: new Set([ME, 2]),

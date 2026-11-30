@@ -1,12 +1,12 @@
 import {
     buildSlides,
     cleanTitle,
-    defaultWrappedYear,
+    defaultRollUpYear,
     distanceComparison,
     formatPace,
     rankLine,
     shareText,
-} from "../../utils/wrapped";
+} from "../../utils/rollup";
 
 const baseData = {
     year: 2026,
@@ -28,12 +28,12 @@ const baseData = {
 
 const keys = (slides) => slides.map((s) => s.key);
 
-describe("defaultWrappedYear", () => {
+describe("defaultRollUpYear", () => {
     test("uses the current year outside January", () => {
-        expect(defaultWrappedYear(new Date(2026, 11, 1))).toBe(2026);
+        expect(defaultRollUpYear(new Date(2026, 11, 1))).toBe(2026);
     });
     test("uses last year in January", () => {
-        expect(defaultWrappedYear(new Date(2027, 0, 15))).toBe(2026);
+        expect(defaultRollUpYear(new Date(2027, 0, 15))).toBe(2026);
     });
 });
 
@@ -63,11 +63,11 @@ describe("copy helpers", () => {
         expect(cleanTitle(null)).toBe("");
     });
     test("share text includes the total and the site", () => {
-        expect(shareText(baseData)).toBe("my 2026 stroller wrapped: 100 stroller miles 🐣 get yours at strollerstats.com");
+        expect(shareText(baseData)).toBe("my 2026 stroller roll up: 100 stroller miles 🐣 get yours at strollerstats.com/rollup");
     });
     test("share text falls back to carrier miles for pack-only users", () => {
         const data = { ...baseData, stroller: { ...baseData.stroller, total_distance: 0 }, pack: { total_distance: 8046.72, activity_count: 2 } };
-        expect(shareText(data)).toBe("my 2026 stroller wrapped: 5 carrier miles 🐣 get yours at strollerstats.com");
+        expect(shareText(data)).toBe("my 2026 stroller roll up: 5 carrier miles 🐣 get yours at strollerstats.com/rollup");
     });
 });
 

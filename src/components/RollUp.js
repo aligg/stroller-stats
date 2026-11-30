@@ -3,14 +3,14 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { toBlob } from "html-to-image";
 
 import Loading from "./Loading";
-import WrappedShareCard from "./WrappedShareCard";
+import RollUpShareCard from "./RollUpShareCard";
 import { authFetch } from "../utils/api";
-import { buildSlides, defaultWrappedYear, shareText } from "../utils/wrapped";
+import { buildSlides, defaultRollUpYear, shareText } from "../utils/rollup";
 import { useAuth } from "../utils/auth";
 
 const trackShare = (method) => {
     if (typeof window.gtag === "function") {
-        window.gtag("event", "wrapped_share", { method });
+        window.gtag("event", "rollup_share", { method });
     }
 };
 
@@ -25,13 +25,13 @@ const downloadFile = (file) => {
 
 const Slide = ({ slide }) => (
     <>
-        <p className="wrapped-eyebrow">{slide.eyebrow}</p>
-        {slide.emoji && <p className="wrapped-emoji">{slide.emoji}</p>}
-        {slide.big && <p className="wrapped-big">{slide.big}</p>}
-        <h1 className="wrapped-headline">{slide.headline}</h1>
-        <p className="wrapped-sub">{slide.sub}</p>
+        <p className="rollup-eyebrow">{slide.eyebrow}</p>
+        {slide.emoji && <p className="rollup-emoji">{slide.emoji}</p>}
+        {slide.big && <p className="rollup-big">{slide.big}</p>}
+        <h1 className="rollup-headline">{slide.headline}</h1>
+        <p className="rollup-sub">{slide.sub}</p>
         {slide.link && (
-            <a className="wrapped-link" href={slide.link.href} onClick={(evt) => evt.stopPropagation()}>
+            <a className="rollup-link" href={slide.link.href} onClick={(evt) => evt.stopPropagation()}>
                 {slide.link.label} →
             </a>
         )}
@@ -54,11 +54,11 @@ const ShareView = ({ data }) => {
                 await document.fonts.ready;
                 const blob = await toBlob(cardRef.current, { pixelRatio: 3, cacheBust: true });
                 if (cancelled) return;
-                const png = new File([blob], `stroller-wrapped-${data.year}.png`, { type: "image/png" });
+                const png = new File([blob], `stroller-rollup-${data.year}.png`, { type: "image/png" });
                 setFile(png);
                 setPreviewUrl(URL.createObjectURL(png));
             } catch (e) {
-                console.error("Error generating wrapped image:", e);
+                console.error("Error generating roll up image:", e);
                 if (!cancelled) setError(true);
             }
         };
@@ -76,7 +76,7 @@ const ShareView = ({ data }) => {
             await navigator.share({ files: [file], text });
         } catch (e) {
             if (e.name !== "AbortError") {
-                console.error("Error sharing wrapped:", e);
+                console.error("Error sharing roll up:", e);
                 downloadFile(file);
             }
         }
@@ -88,19 +88,19 @@ const ShareView = ({ data }) => {
     };
 
     return (
-        <section className="wrapped-share">
-            <div className="wrapped-card-offscreen" aria-hidden="true">
-                <WrappedShareCard ref={cardRef} data={data} />
+        <section className="rollup-share">
+            <div className="rollup-card-offscreen" aria-hidden="true">
+                <RollUpShareCard ref={cardRef} data={data} />
             </div>
-            <p className="wrapped-eyebrow">SHARE YOUR WRAPPED</p>
+            <p className="rollup-eyebrow">SHARE YOUR ROLL UP</p>
             {error && <p>Couldn't make your image. Try refreshing the page.</p>}
             {!error && !previewUrl && <Loading />}
             {previewUrl && (
                 <>
-                    <img className="wrapped-preview" src={previewUrl} alt={`Stroller Wrapped ${data.year} card`} />
-                    <div className="wrapped-share-buttons">
-                        {canShareFile && <button className="wrapped-button primary" onClick={share}>Share</button>}
-                        <button className={`wrapped-button${canShareFile ? "" : " primary"}`} onClick={download}>Download image</button>
+                    <img className="rollup-preview" src={previewUrl} alt={`Stroller Roll Up ${data.year} card`} />
+                    <div className="rollup-share-buttons">
+                        {canShareFile && <button className="rollup-button primary" onClick={share}>Share</button>}
+                        <button className={`rollup-button${canShareFile ? "" : " primary"}`} onClick={download}>Download image</button>
                     </div>
                 </>
             )}
@@ -108,11 +108,11 @@ const ShareView = ({ data }) => {
     );
 };
 
-const Wrapped = () => {
+const RollUp = () => {
     const { user } = useAuth();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
-    const year = searchParams.get("year") || defaultWrappedYear();
+    const year = searchParams.get("year") || defaultRollUpYear();
     const [data, setData] = useState(null);
     const [error, setError] = useState(false);
     const [index, setIndex] = useState(0);
@@ -124,13 +124,13 @@ const Wrapped = () => {
         }
         const getData = async () => {
             try {
-                const response = await authFetch(`/me/wrapped/${year}`);
+                const response = await authFetch(`/me/rollup/${year}`);
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
                 setData(await response.json());
             } catch (e) {
-                console.error("Error fetching wrapped:", e);
+                console.error("Error fetching roll up:", e);
                 setError(true);
             }
         };
@@ -151,20 +151,20 @@ const Wrapped = () => {
     }, [next, prev]);
 
     if (error) {
-        return <main><p>Couldn't load your Wrapped. Try refreshing the page.</p></main>;
+        return <main><p>Couldn't load your Roll Up. Try refreshing the page.</p></main>;
     }
     if (!data) {
         return <main><Loading /></main>;
     }
     if (slides.length === 0) {
         return (
-            <main className="wrapped">
-                <section className="wrapped-slide">
-                    <p className="wrapped-eyebrow">STROLLER WRAPPED {data.year}</p>
-                    <p className="wrapped-emoji">👀</p>
-                    <h1 className="wrapped-headline">no stroller {data.distance_unit}s in {data.year} yet</h1>
-                    <p className="wrapped-sub">add #strollerstats to your next Strava run or walk and we'll start counting.</p>
-                    <a className="wrapped-link" href="/about">how it works →</a>
+            <main className="rollup">
+                <section className="rollup-slide">
+                    <p className="rollup-eyebrow">STROLLER ROLL UP {data.year}</p>
+                    <p className="rollup-emoji">👀</p>
+                    <h1 className="rollup-headline">no stroller {data.distance_unit}s in {data.year} yet</h1>
+                    <p className="rollup-sub">add #strollerstats to your next Strava run or walk and we'll start counting.</p>
+                    <a className="rollup-link" href="/about">how it works →</a>
                 </section>
             </main>
         );
@@ -173,24 +173,24 @@ const Wrapped = () => {
     const slide = slides[index];
 
     return (
-        <main className="wrapped">
-            <div className="wrapped-progress">
+        <main className="rollup">
+            <div className="rollup-progress">
                 {slides.map((s, i) => <span key={s.key} className={i <= index ? "done" : ""} />)}
             </div>
             {slide.key === "share" ? (
                 <ShareView data={data} />
             ) : (
-                <section className="wrapped-slide" onClick={next}>
+                <section className="rollup-slide" onClick={next}>
                     <Slide slide={slide} />
-                    <p className="wrapped-tap">tap to continue</p>
+                    <p className="rollup-tap">tap to continue</p>
                 </section>
             )}
-            <div className="wrapped-controls">
-                <button className="wrapped-button" onClick={prev} disabled={index === 0}>‹ back</button>
-                {slide.key !== "share" && <button className="wrapped-button" onClick={next}>next ›</button>}
+            <div className="rollup-controls">
+                <button className="rollup-button" onClick={prev} disabled={index === 0}>‹ back</button>
+                {slide.key !== "share" && <button className="rollup-button" onClick={next}>next ›</button>}
             </div>
         </main>
     );
 };
 
-export default Wrapped;
+export default RollUp;

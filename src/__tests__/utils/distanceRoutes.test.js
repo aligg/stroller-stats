@@ -1,5 +1,5 @@
 import { ROUTES, closestRoute } from "../../utils/distanceRoutes";
-import { routeLine } from "../../utils/wrapped";
+import { routeLine } from "../../utils/rollup";
 
 describe("closestRoute", () => {
     test("routes are sorted by distance", () => {

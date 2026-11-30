@@ -1,15 +1,15 @@
 import { forwardRef } from "react";
-import { distanceComparison, formatDistance, formatPace, monthName } from "../utils/wrapped";
+import { distanceComparison, formatDistance, formatPace, monthName } from "../utils/rollup";
 
 const Stat = ({ label, value }) => (
-    <div className="wrapped-card-stat">
-        <span className="wrapped-card-stat-label">{label}</span>
-        <span className="wrapped-card-stat-value">{value}</span>
+    <div className="rollup-card-stat">
+        <span className="rollup-card-stat-label">{label}</span>
+        <span className="rollup-card-stat-value">{value}</span>
     </div>
 );
 
 // Rendered at 360x640 CSS px and exported at pixelRatio 3 (1080x1920, Instagram story size).
-const WrappedShareCard = forwardRef(({ data }, ref) => {
+const RollUpShareCard = forwardRef(({ data }, ref) => {
     const { stroller, pack, leaderboard, year } = data;
     const unit = data.distance_unit;
     const isKm = unit === "kilometer";
@@ -31,17 +31,17 @@ const WrappedShareCard = forwardRef(({ data }, ref) => {
     const extras = hasStroller && candidates.length >= 2 ? candidates.slice(0, 2) : [];
 
     return (
-        <div className="wrapped-card" ref={ref}>
-            <img className="wrapped-card-logo" src="/logo.png" alt="Stroller Stats" />
-            <p className="wrapped-card-eyebrow">STROLLER WRAPPED {year}</p>
-            <p className="wrapped-card-name">{data.first_name.toLowerCase()}'s year</p>
-            <p className="wrapped-card-big">
+        <div className="rollup-card" ref={ref}>
+            <img className="rollup-card-logo" src="/logo.png" alt="Stroller Stats" />
+            <p className="rollup-card-eyebrow">STROLLER ROLL UP {year}</p>
+            <p className="rollup-card-name">{data.first_name.toLowerCase()}, you've been on a roll!</p>
+            <p className="rollup-card-big">
                 {formatDistance(hasStroller ? stroller.total_distance : pack.total_distance, isKm)}
             </p>
-            <p className="wrapped-card-unit">{hasStroller ? "stroller" : "carrier"} {unit}s 🐣</p>
-            {hasStroller && <p className="wrapped-card-comparison">{distanceComparison(stroller.total_distance)}</p>}
+            <p className="rollup-card-unit">{hasStroller ? "stroller" : "carrier"} {unit}s 🐣</p>
+            {hasStroller && <p className="rollup-card-comparison">{distanceComparison(stroller.total_distance)}</p>}
 
-            <div className="wrapped-card-stats">
+            <div className="rollup-card-stats">
                 {hasStroller && (
                     <>
                         <Stat label="STROLLER RUNS" value={`${formatDistance(stroller.run_distance, isKm, 0)} ${unitShort}`} />
@@ -56,12 +56,12 @@ const WrappedShareCard = forwardRef(({ data }, ref) => {
                 {extras}
             </div>
 
-            <div className="wrapped-card-footer">
-                <span className="wrapped-card-url">strollerstats.com</span>
-                <img className="wrapped-card-strava" src="/powered-by-strava.png" alt="Powered by Strava" />
+            <div className="rollup-card-footer">
+                <span className="rollup-card-url">strollerstats.com/rollup</span>
+                <img className="rollup-card-strava" src="/powered-by-strava.png" alt="Powered by Strava" />
             </div>
         </div>
     );
 });
 
-export default WrappedShareCard;
+export default RollUpShareCard;

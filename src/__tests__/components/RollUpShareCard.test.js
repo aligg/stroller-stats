@@ -2,7 +2,7 @@ import '@testing-library/jest-dom'
 
 import {render, screen} from '@testing-library/react'
 
-import WrappedShareCard from '../../components/WrappedShareCard'
+import RollUpShareCard from '../../components/RollUpShareCard'
 
 const baseData = {
     year: 2026,
@@ -25,9 +25,9 @@ const baseData = {
 
 const noRank = { opted_in: false, rank: null, participants: null }
 
-describe("WrappedShareCard", () => {
+describe("RollUpShareCard", () => {
     test("with pace and rank, busiest month is left off", () => {
-        render(<WrappedShareCard data={baseData} />)
+        render(<RollUpShareCard data={baseData} />)
         expect(screen.getByText("STROLLER OUTINGS")).toBeInTheDocument()
         expect(screen.getByText("9:45 /mi")).toBeInTheDocument()
         expect(screen.getByText("#41 of 132")).toBeInTheDocument()
@@ -35,25 +35,26 @@ describe("WrappedShareCard", () => {
     })
 
     test("without a rank, busiest month fills the grid", () => {
-        render(<WrappedShareCard data={{ ...baseData, leaderboard: noRank }} />)
+        render(<RollUpShareCard data={{ ...baseData, leaderboard: noRank }} />)
         expect(screen.getByText("AVG RUN PACE")).toBeInTheDocument()
         expect(screen.getByText("BUSIEST MONTH")).toBeInTheDocument()
     })
 
     test("walk-only without a rank keeps a 4-box grid", () => {
         const stroller = { ...baseData.stroller, run_distance: 0, run_count: 0, average_run_speed: null }
-        render(<WrappedShareCard data={{ ...baseData, stroller, leaderboard: noRank }} />)
+        render(<RollUpShareCard data={{ ...baseData, stroller, leaderboard: noRank }} />)
         expect(screen.queryByText("AVG RUN PACE")).not.toBeInTheDocument()
         expect(screen.queryByText("BUSIEST MONTH")).not.toBeInTheDocument()
     })
 
     test("carrier miles aren't on the card", () => {
-        render(<WrappedShareCard data={{ ...baseData, pack: { total_distance: 61000, activity_count: 14 } }} />)
+        render(<RollUpShareCard data={{ ...baseData, pack: { total_distance: 61000, activity_count: 14 } }} />)
         expect(screen.queryByText(/carrier/)).not.toBeInTheDocument()
     })
 
     test("always shows the site", () => {
-        render(<WrappedShareCard data={baseData} />)
-        expect(screen.getByText("strollerstats.com")).toBeInTheDocument()
+        render(<RollUpShareCard data={baseData} />)
+        expect(screen.getByText("strollerstats.com/rollup")).toBeInTheDocument()
+        expect(screen.getByText("ali, you've been on a roll!")).toBeInTheDocument()
     })
 })

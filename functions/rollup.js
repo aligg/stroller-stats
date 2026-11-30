@@ -25,7 +25,7 @@ const computeRank = (yearActivities, leaderboardUserIds, userId) => {
 };
 
 /**
- * Builds a user's Stroller Wrapped stats for one year. All distances are in
+ * Builds a user's Stroller Roll Up stats for one year. All distances are in
  * meters; the client converts to the user's units.
  * @param {object} params
  * @param {Array<object>} params.activities the user's stroller and pack activities for the year
@@ -35,7 +35,7 @@ const computeRank = (yearActivities, leaderboardUserIds, userId) => {
  * @param {number} params.userId
  * @return {object}
  */
-const computeWrapped = ({activities, yearActivities = [], leaderboardUserIds, userId}) => {
+const computeRollup = ({activities, yearActivities = [], leaderboardUserIds, userId}) => {
   const monthTotals = new Array(12).fill(0);
   const stroller = {
     total_distance: 0,
@@ -107,4 +107,4 @@ const computeWrapped = ({activities, yearActivities = [], leaderboardUserIds, us
   };
 };
 
-module.exports = {computeWrapped};
+module.exports = {computeRollup};

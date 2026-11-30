@@ -6,7 +6,7 @@ const {applicationDefault} = require("firebase-admin/app");
 
 const {getAuth} = require("firebase-admin/auth");
 const {writeMonthlyData} = require("./monthlyData");
-const {computeWrapped} = require("./wrapped");
+const {computeRollup} = require("./rollup");
 
 
 const firebaseConfig = {
@@ -593,9 +593,9 @@ app.get("/me/monthly-activities", requireAuth, async (request, res) => {
   }
 });
 
-const WRAPPED_START_YEAR = 2023;
+const ROLLUP_START_YEAR = 2023;
 // Rank needs every user's activities for the year; cache per warm instance so
-// each Wrapped view doesn't re-read the whole year.
+// each Roll Up view doesn't re-read the whole year.
 const YEAR_ACTIVITIES_TTL_MS = 60 * 60 * 1000;
 const yearActivitiesCache = new Map();
 
@@ -626,9 +626,9 @@ const getUserActivitiesForYear = async (userId, year, flag) => {
   return snapshot.docs.map((doc) => doc.data());
 };
 
-app.get("/me/wrapped/:year", requireAuth, async (request, res) => {
+app.get("/me/rollup/:year", requireAuth, async (request, res) => {
   const year = Number(request.params.year);
-  if (!Number.isInteger(year) || year < WRAPPED_START_YEAR || year > new Date().getFullYear()) {
+  if (!Number.isInteger(year) || year < ROLLUP_START_YEAR || year > new Date().getFullYear()) {
     return res.status(400).send({error: "Invalid year"});
   }
   try {
@@ -655,7 +655,7 @@ app.get("/me/wrapped/:year", requireAuth, async (request, res) => {
       year,
       first_name: user.first_name,
       distance_unit: user.opted_in_kilometers ? "kilometer" : "mile",
-      ...computeWrapped({
+      ...computeRollup({
         activities: [...strollerActivities, ...packActivities],
         yearActivities,
         leaderboardUserIds,
@@ -663,8 +663,8 @@ app.get("/me/wrapped/:year", requireAuth, async (request, res) => {
       }),
     });
   } catch (error) {
-    logger.error("Error building wrapped:", error);
-    res.status(500).send({error: "Could not load wrapped"});
+    logger.error("Error building roll up:", error);
+    res.status(500).send({error: "Could not load roll up"});
   }
 });
 
