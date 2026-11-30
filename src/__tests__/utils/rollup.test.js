@@ -75,11 +75,11 @@ describe("copy helpers", () => {
         expect(cleanTitle(null)).toBe("");
     });
     test("share text includes the total and the site", () => {
-        expect(shareText(baseData)).toBe("My 2026 stroller roll up: 100 stroller miles total this year 📊 See yours at strollerstats.com/rollup");
+        expect(shareText(baseData)).toBe("My 2026 stroller roll up: 100 stroller miles this year 📊 See yours at strollerstats.com/rollup");
     });
     test("share text falls back to carrier miles for pack-only users", () => {
         const data = { ...baseData, stroller: { ...baseData.stroller, total_distance: 0 }, pack: { total_distance: 8046.72, activity_count: 2 } };
-        expect(shareText(data)).toBe("My 2026 stroller roll up: 5 carrier miles total this year 📊 See yours at strollerstats.com/rollup");
+        expect(shareText(data)).toBe("My 2026 stroller roll up: 5 carrier miles this year 📊 See yours at strollerstats.com/rollup");
     });
 });
 
