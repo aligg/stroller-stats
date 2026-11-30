@@ -69,7 +69,7 @@ export const shareText = (data) => {
     const total = stroller.total_distance > 0
         ? `${formatDistance(stroller.total_distance, isKm)} stroller ${data.distance_unit}s`
         : `${formatDistance(pack.total_distance, isKm)} carrier ${data.distance_unit}s`;
-    return `${total} in ${data.year} 📊 See your roll up at strollerstats.com/rollup`;
+    return `My ${data.year} stroller roll up: ${total} total this year 📊 See yours at strollerstats.com/rollup`;
 };
 
 /**
