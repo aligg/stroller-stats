@@ -61,7 +61,7 @@ const Home = () => {
                 <>
                     {isRollUpSeason() && (
                         <a className="rollup-banner" href="/rollup">
-                            psst… don't miss your {defaultRollUpYear()} roll up 🐣 <span>see it →</span>
+                            Don't miss your {defaultRollUpYear()} roll up 📈 <span>check it out→</span>
                         </a>
                     )}
                     <AnnualStats userId={user_id} />
