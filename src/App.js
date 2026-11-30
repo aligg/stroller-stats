@@ -11,6 +11,7 @@ import { AuthProvider, useAuth } from "./utils/auth";
 
 const Settings = lazy(() => import("./components/Settings"));
 const HallOfFame = lazy(() => import("./components/HallOfFame"));
+const RollUp = lazy(() => import("./components/RollUp"));
 
 export default function App() {
   return (
@@ -58,6 +59,7 @@ function AppRoutes() {
                 <HallOfFame />
             }
           />
+          <Route path="/rollup" element={<RollUp />} />
           <Route path="*" element={<Navigate to="/"/>}/>
         </Routes>
         )}

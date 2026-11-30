@@ -25,7 +25,7 @@ const computeRank = (yearActivities, leaderboardUserIds, userId) => {
 };
 
 /**
- * Builds a user's Stroller Wrapped stats for one year. All distances are in
+ * Builds a user's Stroller Roll Up stats for one year. All distances are in
  * meters; the client converts to the user's units.
  * @param {object} params
  * @param {Array<object>} params.activities the user's stroller and pack activities for the year
@@ -35,7 +35,7 @@ const computeRank = (yearActivities, leaderboardUserIds, userId) => {
  * @param {number} params.userId
  * @return {object}
  */
-const computeWrapped = ({activities, yearActivities = [], leaderboardUserIds, userId}) => {
+const computeRollup = ({activities, yearActivities = [], leaderboardUserIds, userId}) => {
   const monthTotals = new Array(12).fill(0);
   const stroller = {
     total_distance: 0,
@@ -46,7 +46,11 @@ const computeWrapped = ({activities, yearActivities = [], leaderboardUserIds, us
     walk_count: 0,
     longest: null,
     busiest_month: null,
+    average_run_speed: null,
   };
+  // Pace only counts runs that have a recorded speed.
+  let timedRunDistance = 0;
+  let runSeconds = 0;
   const pack = {total_distance: 0, activity_count: 0};
 
   for (const activity of activities) {
@@ -54,6 +58,10 @@ const computeWrapped = ({activities, yearActivities = [], leaderboardUserIds, us
       if (RUN_TYPES.includes(activity.sport_type)) {
         stroller.run_distance += activity.distance;
         stroller.run_count += 1;
+        if (activity.average_speed > 0) {
+          timedRunDistance += activity.distance;
+          runSeconds += activity.distance / activity.average_speed;
+        }
       } else if (activity.sport_type === "Walk") {
         stroller.walk_distance += activity.distance;
         stroller.walk_count += 1;
@@ -78,6 +86,11 @@ const computeWrapped = ({activities, yearActivities = [], leaderboardUserIds, us
     }
   }
 
+  if (runSeconds > 0) {
+    // meters per second; the client turns it into min/mile or min/km.
+    stroller.average_run_speed = timedRunDistance / runSeconds;
+  }
+
   if (stroller.total_distance > 0) {
     const busiest = monthTotals.indexOf(Math.max(...monthTotals));
     stroller.busiest_month = {month: busiest + 1, distance: monthTotals[busiest]};
@@ -94,4 +107,4 @@ const computeWrapped = ({activities, yearActivities = [], leaderboardUserIds, us
   };
 };
 
-module.exports = {computeWrapped};
+module.exports = {computeRollup};
