@@ -1,12 +1,10 @@
 import { closestRoute } from "./distanceRoutes";
 import { getDistance } from "./getDistance";
 
+export { defaultRollUpYear, isRollUpSeason } from "./rollupSeason";
+
 const MARATHON_METERS = 42195;
 const TRACK_LAP_METERS = 400;
-
-// In January people still want last year's recap.
-export const defaultRollUpYear = (now = new Date()) =>
-    now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
 
 export const formatDistance = (meters, isKilometers, maxDigits = 1) =>
     getDistance(meters, isKilometers).toLocaleString("en-US", { maximumFractionDigits: maxDigits });

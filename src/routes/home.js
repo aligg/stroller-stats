@@ -5,6 +5,7 @@ import Leaderboard from "../components/Leaderboard";
 import Loading from "../components/Loading"; // Assuming you have a Loading component
 import { authFetch } from "../utils/api";
 import { useAuth } from "../utils/auth";
+import { defaultRollUpYear, isRollUpSeason } from "../utils/rollupSeason";
 // import PreviewCarousel from "../components/PreviewCarousel";
 
 // Plotly is large; only logged-in users see the chart, so keep it out of the main bundle.
@@ -58,6 +59,11 @@ const Home = () => {
         } else {
             return (
                 <>
+                    {isRollUpSeason() && (
+                        <a className="rollup-banner" href="/rollup">
+                            psst… don't miss your {defaultRollUpYear()} roll up 🐣 <span>see it →</span>
+                        </a>
+                    )}
                     <AnnualStats userId={user_id} />
                     <Suspense fallback={<Loading />}>
                         <MonthlyStats userId={user_id} optedInToKilometers={optedInToKilometers} />

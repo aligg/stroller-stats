@@ -2,6 +2,7 @@ import {
     buildSlides,
     cleanTitle,
     defaultRollUpYear,
+    isRollUpSeason,
     distanceComparison,
     formatPace,
     rankLine,
@@ -34,6 +35,17 @@ describe("defaultRollUpYear", () => {
     });
     test("uses last year in January", () => {
         expect(defaultRollUpYear(new Date(2027, 0, 15))).toBe(2026);
+    });
+});
+
+describe("isRollUpSeason", () => {
+    test("runs from Nov 30 through Jan 7", () => {
+        expect(isRollUpSeason(new Date(2026, 10, 29))).toBe(false);
+        expect(isRollUpSeason(new Date(2026, 10, 30))).toBe(true);
+        expect(isRollUpSeason(new Date(2026, 11, 15))).toBe(true);
+        expect(isRollUpSeason(new Date(2027, 0, 7, 23, 59))).toBe(true);
+        expect(isRollUpSeason(new Date(2027, 0, 8))).toBe(false);
+        expect(isRollUpSeason(new Date(2027, 5, 1))).toBe(false);
     });
 });
 
