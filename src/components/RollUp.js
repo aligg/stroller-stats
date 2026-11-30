@@ -162,9 +162,9 @@ const RollUp = () => {
                 <section className="rollup-slide">
                     <p className="rollup-eyebrow">STROLLER ROLL UP {data.year}</p>
                     <p className="rollup-emoji">👀</p>
-                    <h1 className="rollup-headline">no stroller {data.distance_unit}s in {data.year} yet</h1>
-                    <p className="rollup-sub">add #strollerstats to your next Strava run or walk and we'll start counting.</p>
-                    <a className="rollup-link" href="/about">how it works →</a>
+                    <h1 className="rollup-headline">No stroller {data.distance_unit}s in {data.year} yet</h1>
+                    <p className="rollup-sub">Add #strollerstats to your next Strava run or walk and we'll start counting.</p>
+                    <a className="rollup-link" href="/about">How it works →</a>
                 </section>
             </main>
         );
@@ -182,7 +182,7 @@ const RollUp = () => {
             ) : (
                 <section className="rollup-slide" onClick={next}>
                     <Slide slide={slide} />
-                    <p className="rollup-tap">tap to continue</p>
+                    <p className="rollup-tap">Tap to continue</p>
                 </section>
             )}
             <div className="rollup-controls">

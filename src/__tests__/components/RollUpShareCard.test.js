@@ -55,7 +55,7 @@ describe("RollUpShareCard", () => {
     test("always shows the site", () => {
         render(<RollUpShareCard data={baseData} />)
         expect(screen.getByText("strollerstats.com/rollup")).toBeInTheDocument()
-        expect(screen.getByText("ali, you've been rolling")).toBeInTheDocument()
+        expect(screen.getByText("Ali, you've been rolling!")).toBeInTheDocument()
         expect(screen.getByText("stroller miles in 2026 🐣")).toBeInTheDocument()
     })
 })

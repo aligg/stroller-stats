@@ -34,27 +34,27 @@ const seasonForMonth = (month) => {
 export const distanceComparison = (meters) => {
     const marathons = meters / MARATHON_METERS;
     if (marathons >= 2) {
-        return `that's ${marathons.toFixed(1)} marathons with the stroller.`;
+        return `That's ${marathons.toFixed(1)} marathons with the stroller.`;
     }
     const laps = Math.round(meters / TRACK_LAP_METERS);
-    return `that's ${laps.toLocaleString("en-US")} laps around a track 🏟️`;
+    return `That's ${laps.toLocaleString("en-US")} laps around a track 🏟️`;
 };
 
 export const rankLine = (rank, participants) => {
-    if (rank === 1) return "👑 main character behavior";
-    if (rank <= 3) return "🏆 podium energy";
+    if (rank === 1) return "👑 Main character behavior";
+    if (rank <= 3) return "🏆 Podium energy";
     const percentile = Math.ceil((rank / participants) * 100);
     if (percentile <= 50) return `That's the top ${percentile}% of stroller runners. Nice work.`;
-    return "every little bit counts💙";
+    return "Every little bit counts 💙";
 };
 
 export const routeLine = (meters, unit) => {
     const route = closestRoute(meters);
     if (!route) {
-        return `every ${unit} counts 💙`;
+        return `Every ${unit} counts 💙`;
     }
     const comparison = route.farther ? "farther than" : "about";
-    return `combined, that's ${comparison} the distance from ${route.from} to ${route.to} as the crow flies 🗺️`;
+    return `Combined, that's ${comparison} the distance from ${route.from} to ${route.to} as the crow flies 🗺️`;
 };
 
 // Strip #strollerstats-style tags so the title reads like the user wrote it.
@@ -69,7 +69,7 @@ export const shareText = (data) => {
     const total = stroller.total_distance > 0
         ? `${formatDistance(stroller.total_distance, isKm)} stroller ${data.distance_unit}s`
         : `${formatDistance(pack.total_distance, isKm)} carrier ${data.distance_unit}s`;
-    return `my ${data.year} stroller roll up: ${total} 🐣 get yours at strollerstats.com/rollup`;
+    return `My ${data.year} stroller roll up: ${total} 🐣 Get yours at strollerstats.com/rollup`;
 };
 
 /**
@@ -131,7 +131,7 @@ export const buildSlides = (data) => {
             eyebrow: `CARRIER ${unit.toUpperCase()}S`,
             big: formatDistance(pack.total_distance, isKm),
             headline: `${unit}s with baby in the carrier`,
-            sub: "Getting after that trail time eh?🌲🧘‍♀️",
+            sub: "Getting after that trail time eh? 🌲🧘‍♀️",
         });
     }
 
@@ -148,9 +148,9 @@ export const buildSlides = (data) => {
             key: "rank-nudge",
             eyebrow: "LEADERBOARD",
             emoji: "👀",
-            headline: "curious where you rank?",
-            sub: "opt in to the leaderboard in settings and next year you'll find out.",
-            link: { href: "/settings", label: "go to settings" },
+            headline: "Curious where you rank?",
+            sub: "Opt in to the leaderboard in settings and next year you'll find out.",
+            link: { href: "/settings", label: "Go to settings" },
         });
     }
 

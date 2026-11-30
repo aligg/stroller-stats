@@ -23,12 +23,12 @@ describe("closestRoute", () => {
 
 describe("routeLine", () => {
     test("describes the closest route", () => {
-        expect(routeLine(130000, "mile")).toBe("combined, that's about the distance from New York to Philadelphia as the crow flies 🗺️");
+        expect(routeLine(130000, "mile")).toBe("Combined, that's about the distance from New York to Philadelphia as the crow flies 🗺️");
     });
     test("says farther than for huge totals", () => {
         expect(routeLine(6000000, "mile")).toMatch("farther than the distance from New York to Los Angeles");
     });
     test("falls back for tiny totals", () => {
-        expect(routeLine(5000, "kilometer")).toBe("every kilometer counts 💙");
+        expect(routeLine(5000, "kilometer")).toBe("Every kilometer counts 💙");
     });
 });

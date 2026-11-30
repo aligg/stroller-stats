@@ -52,11 +52,11 @@ describe("isRollUpSeason", () => {
 describe("copy helpers", () => {
     test("compares big totals to marathons", () => {
         // 150 miles
-        expect(distanceComparison(241401.6)).toBe("that's 5.7 marathons with the stroller.");
-        expect(distanceComparison(160934.4)).toBe("that's 3.8 marathons with the stroller.");
+        expect(distanceComparison(241401.6)).toBe("That's 5.7 marathons with the stroller.");
+        expect(distanceComparison(160934.4)).toBe("That's 3.8 marathons with the stroller.");
     });
     test("compares small totals to track laps", () => {
-        expect(distanceComparison(10000)).toBe("that's 25 laps around a track 🏟️");
+        expect(distanceComparison(10000)).toBe("That's 25 laps around a track 🏟️");
     });
     test("formats pace per mile or km", () => {
         // 2.75 m/s
@@ -65,21 +65,21 @@ describe("copy helpers", () => {
         expect(formatPace(null, false)).toBeNull();
     });
     test("rank lines by placement", () => {
-        expect(rankLine(1, 87)).toMatch("main character");
-        expect(rankLine(3, 87)).toMatch("podium");
+        expect(rankLine(1, 87)).toMatch("Main character");
+        expect(rankLine(3, 87)).toMatch("Podium");
         expect(rankLine(10, 87)).toBe("That's the top 12% of stroller runners. Nice work.");
-        expect(rankLine(80, 87)).toMatch("every little bit counts");
+        expect(rankLine(80, 87)).toMatch("Every little bit counts");
     });
     test("cleanTitle strips hashtags including partial distances", () => {
         expect(cleanTitle("Sunday run #strollerstats(2.5) #packmiles")).toBe("Sunday run");
         expect(cleanTitle(null)).toBe("");
     });
     test("share text includes the total and the site", () => {
-        expect(shareText(baseData)).toBe("my 2026 stroller roll up: 100 stroller miles 🐣 get yours at strollerstats.com/rollup");
+        expect(shareText(baseData)).toBe("My 2026 stroller roll up: 100 stroller miles 🐣 Get yours at strollerstats.com/rollup");
     });
     test("share text falls back to carrier miles for pack-only users", () => {
         const data = { ...baseData, stroller: { ...baseData.stroller, total_distance: 0 }, pack: { total_distance: 8046.72, activity_count: 2 } };
-        expect(shareText(data)).toBe("my 2026 stroller roll up: 5 carrier miles 🐣 get yours at strollerstats.com/rollup");
+        expect(shareText(data)).toBe("My 2026 stroller roll up: 5 carrier miles 🐣 Get yours at strollerstats.com/rollup");
     });
 });
 

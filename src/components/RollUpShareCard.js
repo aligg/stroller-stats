@@ -34,7 +34,7 @@ const RollUpShareCard = forwardRef(({ data }, ref) => {
         <div className="rollup-card" ref={ref}>
             <img className="rollup-card-logo" src="/logo.png" alt="Stroller Stats" />
             <p className="rollup-card-eyebrow">STROLLER ROLL UP {year}</p>
-            <p className="rollup-card-name">{data.first_name.toLowerCase()}, you've been rolling</p>
+            <p className="rollup-card-name">{data.first_name}, you've been rolling!</p>
             <p className="rollup-card-big">
                 {formatDistance(hasStroller ? stroller.total_distance : pack.total_distance, isKm)}
             </p>
