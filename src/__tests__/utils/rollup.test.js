@@ -24,7 +24,7 @@ const baseData = {
         busiest_month: { month: 7, distance: 32186.88 },
     },
     pack: null,
-    leaderboard: { opted_in: true, rank: 3, participants: 87 },
+    leaderboard: { opted_in: true, category: "run", rank: 3, participants: 87 },
 };
 
 const keys = (slides) => slides.map((s) => s.key);
@@ -69,6 +69,7 @@ describe("copy helpers", () => {
         expect(rankLine(3, 87)).toMatch("Podium");
         expect(rankLine(10, 87)).toBe("That's the top 12% of stroller runners. Nice work.");
         expect(rankLine(80, 87)).toMatch("Every little bit counts");
+        expect(rankLine(10, 87, "walk")).toBe("That's the top 12% of stroller walkers. Nice work.");
     });
     test("cleanTitle strips hashtags including partial distances", () => {
         expect(cleanTitle("Sunday run #strollerstats(2.5) #packmiles")).toBe("Sunday run");
@@ -103,6 +104,9 @@ describe("buildSlides", () => {
         const rank = buildSlides(baseData).find((s) => s.key === "rank");
         expect(rank.eyebrow).toBe("2026 LEADERBOARD RANK");
         expect(rank.headline).toBe("out of 87 stroller runners in 2026");
+        const walkRank = buildSlides({ ...baseData, leaderboard: { opted_in: true, category: "walk", rank: 2, participants: 40 } })
+            .find((s) => s.key === "rank");
+        expect(walkRank.headline).toBe("out of 40 stroller walkers in 2026");
     });
 
     test("adds a pack slide when there are pack miles", () => {

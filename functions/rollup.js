@@ -1,18 +1,23 @@
 // Keep in sync with RUN_TYPES in index.js.
 const RUN_TYPES = ["Run", "TrailRun"];
 
+// Walk ranks this high get shown instead of the run rank.
+const WALK_RANK_SHOWCASE = 5;
+
 /**
- * Ranks the user among opted-in leaderboard users by total stroller distance
- * for the year.
+ * Ranks the user among opted-in leaderboard users by stroller distance for the
+ * year, counting only the given sport types.
  * @param {Array<object>} yearActivities activities from all users for the year
  * @param {Set<number>} leaderboardUserIds opted-in user ids
  * @param {number} userId
+ * @param {Array<string>} sportTypes
  * @return {{rank: (number|null), participants: number}}
  */
-const computeRank = (yearActivities, leaderboardUserIds, userId) => {
+const computeRank = (yearActivities, leaderboardUserIds, userId, sportTypes) => {
   const totals = new Map();
   for (const activity of yearActivities) {
     if (!activity.is_stroller || !leaderboardUserIds.has(activity.user_id)) continue;
+    if (!sportTypes.includes(activity.sport_type)) continue;
     totals.set(activity.user_id, (totals.get(activity.user_id) || 0) + activity.distance);
   }
   const myTotal = totals.get(userId) || 0;
@@ -22,6 +27,23 @@ const computeRank = (yearActivities, leaderboardUserIds, userId) => {
   }
   const ahead = [...totals.values()].filter((total) => total > myTotal).length;
   return {rank: ahead + 1, participants};
+};
+
+/**
+ * Picks which rank to show: the walk rank when it's top 5 or the user has no
+ * runs, otherwise the run rank.
+ * @param {Array<object>} yearActivities
+ * @param {Set<number>} leaderboardUserIds
+ * @param {number} userId
+ * @return {{category: string, rank: (number|null), participants: number}}
+ */
+const pickRank = (yearActivities, leaderboardUserIds, userId) => {
+  const run = computeRank(yearActivities, leaderboardUserIds, userId, RUN_TYPES);
+  const walk = computeRank(yearActivities, leaderboardUserIds, userId, ["Walk"]);
+  if (walk.rank && (walk.rank <= WALK_RANK_SHOWCASE || !run.rank)) {
+    return {category: "walk", ...walk};
+  }
+  return {category: "run", ...run};
 };
 
 /**
@@ -97,7 +119,7 @@ const computeRollup = ({activities, yearActivities = [], leaderboardUserIds, use
   }
 
   const leaderboard = leaderboardUserIds ?
-    {opted_in: true, ...computeRank(yearActivities, leaderboardUserIds, userId)} :
+    {opted_in: true, ...pickRank(yearActivities, leaderboardUserIds, userId)} :
     {opted_in: false, rank: null, participants: null};
 
   return {
