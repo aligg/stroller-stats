@@ -25,7 +25,7 @@ const RollUpShareCard = forwardRef(({ data }, ref) => {
         candidates.push(<Stat key="pace" label="AVG RUN PACE" value={pace} />);
     }
     if (leaderboard.opted_in && leaderboard.rank) {
-        candidates.push(<Stat key="rank" label={`${year} RANK`} value={`#${leaderboard.rank} of ${leaderboard.participants}${leaderboard.rank === 1 ? " 👑" : ""}`} />);
+        candidates.push(<Stat key="rank" label={`${year} ${leaderboard.category === "walk" ? "WALK" : "RUN"} RANK`} value={`#${leaderboard.rank} of ${leaderboard.participants}${leaderboard.rank === 1 ? " 👑" : ""}`} />);
     }
     candidates.push(<Stat key="busiest" label="BUSIEST MONTH" value={busiestMonth} />);
     const extras = hasStroller && candidates.length >= 2 ? candidates.slice(0, 2) : [];

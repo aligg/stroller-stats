@@ -40,11 +40,14 @@ export const distanceComparison = (meters) => {
     return `That's ${laps.toLocaleString("en-US")} laps around a track 🏟️`;
 };
 
-export const rankLine = (rank, participants) => {
+// Older responses have no category; their rank was run-focused copy anyway.
+export const rankGroup = (category) => (category === "walk" ? "stroller walkers" : "stroller runners");
+
+export const rankLine = (rank, participants, category) => {
     if (rank === 1) return "👑 Main character behavior";
     if (rank <= 3) return "🏆 Podium energy";
     const percentile = Math.ceil((rank / participants) * 100);
-    if (percentile <= 50) return `That's the top ${percentile}% of stroller runners. Nice work.`;
+    if (percentile <= 50) return `That's the top ${percentile}% of ${rankGroup(category)}. Nice work.`;
     return "Every little bit counts 💙";
 };
 
@@ -140,8 +143,8 @@ export const buildSlides = (data) => {
             key: "rank",
             eyebrow: `${year} LEADERBOARD RANK`,
             big: `#${leaderboard.rank}`,
-            headline: `out of ${leaderboard.participants} stroller runners in ${year}`,
-            sub: rankLine(leaderboard.rank, leaderboard.participants),
+            headline: `out of ${leaderboard.participants} ${rankGroup(leaderboard.category)} in ${year}`,
+            sub: rankLine(leaderboard.rank, leaderboard.participants, leaderboard.category),
         });
     } else if (!leaderboard.opted_in) {
         slides.push({

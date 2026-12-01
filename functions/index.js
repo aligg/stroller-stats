@@ -610,7 +610,12 @@ const getYearActivities = async (year) => {
       .get();
   const activities = snapshot.docs.map((doc) => {
     const data = doc.data();
-    return {user_id: data.user_id, distance: data.distance, is_stroller: data.is_stroller};
+    return {
+      user_id: data.user_id,
+      distance: data.distance,
+      is_stroller: data.is_stroller,
+      sport_type: data.sport_type,
+    };
   });
   yearActivitiesCache.set(year, {activities, fetchedAt: Date.now()});
   return activities;

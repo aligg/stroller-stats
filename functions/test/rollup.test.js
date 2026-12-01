@@ -122,13 +122,15 @@ describe("computeRollup", () => {
     assert.deepStrictEqual(result.pack, {total_distance: 5000, activity_count: 1});
   });
 
-  it("ranks opted-in users by total stroller distance, ignoring others and pack", () => {
+  it("ranks runs only, ignoring walks, pack, and users not opted in", () => {
     const yearActivities = [
-      {user_id: ME, distance: 10000, is_stroller: true},
-      {user_id: 2, distance: 30000, is_stroller: true},
-      {user_id: 3, distance: 5000, is_stroller: true},
-      {user_id: 3, distance: 50000, is_stroller: false},
-      {user_id: 4, distance: 99000, is_stroller: true},
+      {user_id: ME, distance: 10000, is_stroller: true, sport_type: "Run"},
+      {user_id: ME, distance: 2000, is_stroller: true, sport_type: "TrailRun"},
+      {user_id: 2, distance: 30000, is_stroller: true, sport_type: "Run"},
+      {user_id: 3, distance: 5000, is_stroller: true, sport_type: "Run"},
+      {user_id: 3, distance: 50000, is_stroller: false, sport_type: "Run"},
+      {user_id: 3, distance: 90000, is_stroller: true, sport_type: "Walk"},
+      {user_id: 4, distance: 99000, is_stroller: true, sport_type: "Run"},
     ];
     const result = computeRollup({
       activities: [],
@@ -136,29 +138,88 @@ describe("computeRollup", () => {
       leaderboardUserIds: new Set([ME, 2, 3]),
       userId: ME,
     });
-    assert.deepStrictEqual(result.leaderboard, {opted_in: true, rank: 2, participants: 3});
+    assert.deepStrictEqual(result.leaderboard,
+        {opted_in: true, category: "run", rank: 2, participants: 3});
   });
 
   it("gives tied users the same rank", () => {
     const result = computeRollup({
       activities: [],
       yearActivities: [
-        {user_id: ME, distance: 10000, is_stroller: true},
-        {user_id: 2, distance: 10000, is_stroller: true},
+        {user_id: ME, distance: 10000, is_stroller: true, sport_type: "Run"},
+        {user_id: 2, distance: 10000, is_stroller: true, sport_type: "Run"},
       ],
       leaderboardUserIds: new Set([ME, 2]),
       userId: ME,
     });
-    assert.deepStrictEqual(result.leaderboard, {opted_in: true, rank: 1, participants: 2});
+    assert.deepStrictEqual(result.leaderboard,
+        {opted_in: true, category: "run", rank: 1, participants: 2});
+  });
+
+  it("shows a top-5 walk rank over the run rank", () => {
+    const others = [2, 3, 4, 5, 6, 7].map((id) => (
+      {user_id: id, distance: 20000, is_stroller: true, sport_type: "Run"}));
+    const result = computeRollup({
+      activities: [],
+      yearActivities: [
+        ...others,
+        {user_id: ME, distance: 1000, is_stroller: true, sport_type: "Run"},
+        {user_id: ME, distance: 50000, is_stroller: true, sport_type: "Walk"},
+        {user_id: 2, distance: 10000, is_stroller: true, sport_type: "Walk"},
+      ],
+      leaderboardUserIds: new Set([ME, 2, 3, 4, 5, 6, 7]),
+      userId: ME,
+    });
+    assert.deepStrictEqual(result.leaderboard,
+        {opted_in: true, category: "walk", rank: 1, participants: 2});
+  });
+
+  it("keeps the run rank when the walk rank isn't top 5", () => {
+    const walkers = [2, 3, 4, 5, 6].map((id) => (
+      {user_id: id, distance: 90000, is_stroller: true, sport_type: "Walk"}));
+    const result = computeRollup({
+      activities: [],
+      yearActivities: [
+        ...walkers,
+        {user_id: 2, distance: 90000, is_stroller: true, sport_type: "Run"},
+        {user_id: ME, distance: 1000, is_stroller: true, sport_type: "Run"},
+        {user_id: ME, distance: 1000, is_stroller: true, sport_type: "Walk"},
+      ],
+      leaderboardUserIds: new Set([ME, 2, 3, 4, 5, 6]),
+      userId: ME,
+    });
+    assert.deepStrictEqual(result.leaderboard,
+        {opted_in: true, category: "run", rank: 2, participants: 2});
+  });
+
+  it("shows the walk rank for walk-only users outside the walk top 5", () => {
+    const result = computeRollup({
+      activities: [],
+      yearActivities: [
+        {user_id: 2, distance: 90000, is_stroller: true, sport_type: "Run"},
+        {user_id: 2, distance: 90000, is_stroller: true, sport_type: "Walk"},
+        {user_id: 3, distance: 80000, is_stroller: true, sport_type: "Walk"},
+        {user_id: 4, distance: 70000, is_stroller: true, sport_type: "Walk"},
+        {user_id: 5, distance: 60000, is_stroller: true, sport_type: "Walk"},
+        {user_id: 6, distance: 50000, is_stroller: true, sport_type: "Walk"},
+        {user_id: 7, distance: 40000, is_stroller: true, sport_type: "Walk"},
+        {user_id: ME, distance: 1000, is_stroller: true, sport_type: "Walk"},
+      ],
+      leaderboardUserIds: new Set([ME, 2, 3, 4, 5, 6, 7]),
+      userId: ME,
+    });
+    assert.deepStrictEqual(result.leaderboard,
+        {opted_in: true, category: "walk", rank: 7, participants: 7});
   });
 
   it("has no rank for an opted-in user with no stroller distance", () => {
     const result = computeRollup({
       activities: [],
-      yearActivities: [{user_id: 2, distance: 10000, is_stroller: true}],
+      yearActivities: [{user_id: 2, distance: 10000, is_stroller: true, sport_type: "Run"}],
       leaderboardUserIds: new Set([ME, 2]),
       userId: ME,
     });
-    assert.deepStrictEqual(result.leaderboard, {opted_in: true, rank: null, participants: 1});
+    assert.deepStrictEqual(result.leaderboard,
+        {opted_in: true, category: "run", rank: null, participants: 1});
   });
 });

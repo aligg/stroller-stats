@@ -20,7 +20,7 @@ const baseData = {
         average_run_speed: 2.75,
     },
     pack: null,
-    leaderboard: { opted_in: true, rank: 41, participants: 132 },
+    leaderboard: { opted_in: true, category: "run", rank: 41, participants: 132 },
 }
 
 const noRank = { opted_in: false, rank: null, participants: null }
@@ -31,7 +31,14 @@ describe("RollUpShareCard", () => {
         expect(screen.getByText("STROLLER OUTINGS")).toBeInTheDocument()
         expect(screen.getByText("9:45 /mi")).toBeInTheDocument()
         expect(screen.getByText("#41 of 132")).toBeInTheDocument()
+        expect(screen.getByText("2026 RUN RANK")).toBeInTheDocument()
         expect(screen.queryByText("BUSIEST MONTH")).not.toBeInTheDocument()
+    })
+
+    test("labels a walk rank as such", () => {
+        render(<RollUpShareCard data={{ ...baseData, leaderboard: { opted_in: true, category: "walk", rank: 3, participants: 40 } }} />)
+        expect(screen.getByText("2026 WALK RANK")).toBeInTheDocument()
+        expect(screen.getByText("#3 of 40")).toBeInTheDocument()
     })
 
     test("without a rank, busiest month fills the grid", () => {
