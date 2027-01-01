@@ -4,7 +4,7 @@ const firebaseTest = require("firebase-functions-test")();
 
 // We need to import the function after initializing firebase-functions-test
 const {isAlreadyProcessed, retrieveMonthlyStrollerDistance, db} = require("../index");
-const {getActivityDataForCurrMonth} = require("../monthlyData");
+const {getActivityDataForMonth, writeMonthlyData} = require("../monthlyData");
 
 describe("isAlreadyProcessed", () => {
   afterEach(() => {
@@ -195,7 +195,7 @@ describe("retrieveMonthlyStrollerDistance", () => {
   });
 });
 
-describe("getActivityDataForCurrMonth", () => {
+describe("getActivityDataForMonth", () => {
   beforeEach(async () => {
     const snapshot = await db.collection("activities").get();
     await Promise.all(snapshot.docs.map((doc) => doc.ref.delete()));
@@ -207,8 +207,8 @@ describe("getActivityDataForCurrMonth", () => {
 
   it("rolls TrailRun into run_distance and keeps walks separate", async () => {
     const userId = 12345;
-    // Use the current month so the function's date window includes them.
-    const startDate = new Date().toISOString();
+    const monthStart = new Date("2025-01-01T00:00:00Z");
+    const startDate = "2025-01-15T08:00:00Z";
 
     await db.collection("activities").add({
       user_id: userId,
@@ -235,7 +235,7 @@ describe("getActivityDataForCurrMonth", () => {
       is_pack: false,
     });
 
-    const data = await getActivityDataForCurrMonth(userId, "Tester", db);
+    const data = await getActivityDataForMonth(userId, "Tester", monthStart, db);
 
     // Distances stay in meters here (conversion happens on read elsewhere).
     assert.strictEqual(data.run_distance, 8000);
@@ -245,3 +245,52 @@ describe("getActivityDataForCurrMonth", () => {
   });
 });
 
+describe("writeMonthlyData", () => {
+  const userId = 777;
+  const leaderboardRow = async (month) => {
+    const doc = await db.collection("leaderboard").doc(month)
+        .collection("monthly-data").doc(userId.toString()).get();
+    return doc.data();
+  };
+  const addRun = (startDate, distance) => db.collection("activities").add({
+    user_id: userId,
+    sport_type: "Run",
+    start_date: startDate,
+    distance,
+    is_stroller: true,
+    is_pack: false,
+  });
+
+  beforeEach(async () => {
+    for (const path of ["activities", "users",
+      "leaderboard/2026-12/monthly-data",
+      "leaderboard/2027-1/monthly-data"]) {
+      const snapshot = await db.collection(path).get();
+      await Promise.all(snapshot.docs.map((doc) => doc.ref.delete()));
+    }
+    await db.collection("users").doc(userId.toString()).set({
+      user_id: userId, first_name: "Tester", opted_in_leaderboard: true,
+    });
+  });
+
+  it("counts a Dec 31 run uploaded after the UTC month rollover", async () => {
+    await addRun("2026-12-20T18:00:00Z", 20000);
+    // 3pm Pacific job, still December in UTC
+    await writeMonthlyData(db, new Date("2026-12-31T23:00:00Z"));
+    assert.strictEqual((await leaderboardRow("2026-12")).run_distance, 20000);
+
+    // Run started 2:47pm Pacific, uploaded after 4pm (January in UTC); last job of the grace period
+    await addRun("2026-12-31T22:47:00Z", 11000);
+    await writeMonthlyData(db, new Date("2027-01-03T23:00:00Z"));
+
+    assert.strictEqual((await leaderboardRow("2026-12")).run_distance, 31000);
+    assert.strictEqual((await leaderboardRow("2027-1")).run_distance, 0);
+  });
+
+  it("leaves the previous month alone once the grace period ends", async () => {
+    await addRun("2026-12-20T18:00:00Z", 20000);
+    await writeMonthlyData(db, new Date("2027-01-04T00:00:00Z"));
+    assert.strictEqual(await leaderboardRow("2026-12"), undefined);
+    assert.strictEqual((await leaderboardRow("2027-1")).run_distance, 0);
+  });
+});
