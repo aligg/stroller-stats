@@ -24,7 +24,6 @@ if (!admin.apps.length) {
 }
 const {onRequest} = require("firebase-functions/v2/https");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
-const {onDocumentCreated} = require("firebase-functions/v2/firestore");
 const {logger} = require("firebase-functions");
 const fetch = require("node-fetch");
 const db = admin.firestore();
@@ -94,9 +93,7 @@ const getAccessToken = async (refreshToken, grantType) => {
 const refreshAccessToken = async (userDoc) => {
   const tokenResp = await getAccessToken(userDoc.get("refresh_token"), "refresh_token");
   if (!tokenResp.access_token || !tokenResp.refresh_token) {
-    const error = new Error(`Strava token refresh failed: ${tokenResp.message}`);
-    error.isInvalidRefreshToken = (tokenResp.errors || []).some((e) => e.resource === "RefreshToken");
-    throw error;
+    throw new Error(`Strava token refresh failed: ${tokenResp.message}`);
   }
   await userDoc.ref.update({
     access_token: tokenResp.access_token,
@@ -347,15 +344,17 @@ exports.stravaWebhookv2 = onRequest(async (request, response) => {
       return response.status(400).send("Invalid event");
     }
     logger.info("Received webhook event", event);
+    if (event.object_type === "athlete") {
+      // Sent when a user disconnects the app. Their data is left as is.
+      return response.status(200).send("Ignored athlete event.");
+    }
     try {
-      // Strava wants a 200 within two seconds and gives up after three attempts,
-      // so just save the event here. processStravaEvent does the work.
-      const eventId = [event.object_type, event.object_id, event.aspect_type, event.event_time].join("-");
-      await db.collection("webhook_events").doc(eventId).set(event);
-      response.status(200).send("Event received.");
+      await syncActivity(event);
+      response.status(200).send("Completed post handling.");
     } catch (error) {
-      logger.error("Could not save webhook event:", error);
-      response.status(500).send("Could not save event");
+      // Strava retries on anything but a 200, up to three attempts in total.
+      logger.error(`Could not handle event for activity ${event.object_id}:`, error);
+      response.status(500).send("Could not handle event");
     }
   } else if (request.method === "GET") {
     const VERIFY_TOKEN = "STROLLER-STATS";
@@ -404,10 +403,9 @@ const removeStoredActivity = async (userId, activityId) => {
 /**
  * Makes our copy of an activity match Strava's. Used for every event type, so
  * it's safe to run repeatedly and in any order.
- * @param {number} userId
- * @param {number} activityId
+ * @param {object} event from parseWebhookEvent
  */
-const syncActivity = async (userId, activityId) => {
+const syncActivity = async ({owner_id: userId, object_id: activityId, aspect_type}) => {
   const userDoc = await getUser(userId);
   if (!userDoc) {
     logger.info("Ignoring event for unknown user", userId);
@@ -417,6 +415,10 @@ const syncActivity = async (userId, activityId) => {
   const isKilometersUser = await getIsKilometersUser(userId);
   const activity = await getActivity(accessToken, activityId, isKilometersUser);
   if (!activity) {
+    if (aspect_type !== "delete") {
+      // It may not be readable yet, so let Strava retry rather than lose it.
+      throw new Error(`Strava can't find activity ${activityId} after a ${aspect_type} event`);
+    }
     await removeStoredActivity(userId, activityId);
     return;
   }
@@ -433,33 +435,6 @@ const syncActivity = async (userId, activityId) => {
     await updateDescription(activity, accessToken);
   }
 };
-
-// Allow time for a parallel event to save a rotated token before giving up.
-const INVALID_TOKEN_RETRY_MS = 10 * 60 * 1000;
-
-const processWebhookEvent = async (event, receivedAt) => {
-  if (event.object_type === "athlete") {
-    // Sent when a user disconnects the app. Their data is left as is.
-    logger.info("Athlete event", event.owner_id);
-    return;
-  }
-  try {
-    await syncActivity(event.owner_id, event.object_id);
-  } catch (error) {
-    if (error.isInvalidRefreshToken && Date.now() - receivedAt > INVALID_TOKEN_RETRY_MS) {
-      logger.warn(`User ${event.owner_id} needs to reconnect Strava; dropping event for ${event.object_id}`);
-      return;
-    }
-    throw error;
-  }
-};
-
-// Throwing makes Cloud Functions retry with backoff for up to 24 hours. Events
-// are deleted once handled, so anything left in webhook_events is stuck.
-exports.processStravaEvent = onDocumentCreated({document: "webhook_events/{eventId}", retry: true}, async ({data: snapshot}) => {
-  await processWebhookEvent(snapshot.data(), snapshot.createTime.toMillis());
-  await snapshot.ref.delete();
-});
 
 /**
  *
@@ -990,8 +965,6 @@ exports.writeMonthlyData= onSchedule({
 });
 
 // Export for testing
-exports.parseWebhookEvent = parseWebhookEvent;
-exports.processWebhookEvent = processWebhookEvent;
 exports.isAlreadyProcessed = isAlreadyProcessed;
 exports.db = db;
 exports.retrieveMonthlyStrollerDistance = retrieveMonthlyStrollerDistance;

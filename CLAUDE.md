@@ -33,7 +33,7 @@ Firebase Cloud Functions + Firestore.
 
 ## Architecture
 
-### Four deployed functions (`functions/index.js`)
+### Three deployed functions (`functions/index.js`)
 1. **`app`** (`onRequest`) — an Express app serving all REST endpoints under
    `https://us-central1-stroller-stats.cloudfunctions.net/app/...`. `POST /auth/strava`
    exchanges the Strava OAuth code server-side and returns a Firebase custom token. The
@@ -42,19 +42,17 @@ Firebase Cloud Functions + Firestore.
    sets `request.userId`; never take a user id from the URL or body. `/leaderboard` and
    `/hall-of-fame` are public.
 2. **`stravaWebhookv2`** (`onRequest`) — Strava webhook receiver. GET handles subscription
-   verification (`VERIFY_TOKEN = "STROLLER-STATS"`); POST only saves the event to `webhook_events`
-   and replies, because Strava expects a 200 within two seconds.
-3. **`processStravaEvent`** (`onDocumentCreated` on `webhook_events`, retried for up to 24 hours) —
-   handles each saved event, then deletes it. Anything left in `webhook_events` is stuck.
-4. **`writeMonthlyData`** (`onSchedule`, hourly 7:00–20:00 America/Los_Angeles) — recomputes the
+   verification (`VERIFY_TOKEN = "STROLLER-STATS"`); POST runs `syncActivity`
+   and returns 500 on failure, so Strava retries (three attempts in total).
+3. **`writeMonthlyData`** (`onSchedule`, hourly 7:00–20:00 America/Los_Angeles) — recomputes the
    current month's leaderboard totals for opted-in users (`functions/monthlyData.js`). Months are
    UTC. For the first 3 days of a month it also recomputes the previous month, to catch late uploads.
 
 ### Activity ingestion flow (the core of the backend)
-Strava event → webhook POST → `webhook_events` → `processStravaEvent` → `syncActivity`: refresh the
-user's Strava tokens and save them (Strava can rotate the refresh token), fetch the full activity,
-then make our copy match. Activities that are gone from Strava or no longer tagged are removed. The
-endpoint is public, so never act on an event without checking Strava. `formatActivity` classifies:
+Strava event → webhook POST → `syncActivity`: refresh the user's Strava tokens and save them (Strava
+can rotate the refresh token), fetch the full activity, then make our copy match. Activities that
+were deleted on Strava or are no longer tagged are removed. The endpoint is public, so never act on
+an event without checking Strava. `formatActivity` classifies each activity:
 - **Stroller** if title/description contains `#strollerstats` or `#strollermiles`.
 - **Pack** if it contains `#packmiles` or `#packstats` (stroller always wins over pack).
 - `#strollerstats(N)` / `#strollermiles(N)` lets users log a *partial* distance N (used when
