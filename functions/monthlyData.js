@@ -4,20 +4,35 @@ const functions = require("firebase-functions");
 // Keep in sync with RUN_TYPES in index.js.
 const RUN_TYPES = ["Run", "TrailRun"];
 
-const getActivityDataForCurrMonth = async (userId, firstName, db) => {
-  const currDate = new Date();
-  const startOfMonth = new Date(currDate.getFullYear(),
-      currDate.getMonth(), 1).toISOString();
-  const startOfNextMonth = new Date(currDate.getFullYear(),
-      currDate.getMonth() + 1, 1).toISOString();
-  functions.logger.info(`Currdate: ${currDate} startOfMonth ${startOfMonth} nextMonth ${startOfNextMonth}`);
+// How many days into a new month we keep recomputing the previous one, so runs
+// uploaded after the last job of the month (or synced late) still count.
+const PREVIOUS_MONTH_GRACE_DAYS = 7;
+
+/**
+ * Lists the months (as UTC month starts) whose leaderboards need recomputing.
+ * @param {Date} now
+ * @return {Array<Date>}
+ */
+const getMonthsToUpdate = (now) => {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const months = [new Date(Date.UTC(year, month, 1))];
+  if (now.getUTCDate() <= PREVIOUS_MONTH_GRACE_DAYS) {
+    months.push(new Date(Date.UTC(year, month - 1, 1)));
+  }
+  return months;
+};
+
+const getActivityDataForMonth = async (userId, firstName, monthStart, db) => {
+  const startOfMonth = monthStart.toISOString();
+  const startOfNextMonth = new Date(Date.UTC(monthStart.getUTCFullYear(),
+      monthStart.getUTCMonth() + 1, 1)).toISOString();
   const activities = await db.collection("activities")
       .where("user_id", "==", Number(userId))
       .where("start_date", ">=", startOfMonth)
       .where("start_date", "<", startOfNextMonth)
       .where("is_stroller", "==", true)
       .get();
-  functions.logger.info("activities length", activities.length);
   const monthlyData = {run_distance: 0, walk_distance: 0, first_name: firstName, user_id: userId};
   activities.forEach((doc) => {
     const data = doc.data();
@@ -39,28 +54,26 @@ const getOptedInUsers = async (db) => {
   return optedInUsers;
 };
 
-const updateLeaderboardData = async (userId, data, db) => {
-  const currDate = new Date();
-  const currMonth = currDate.getMonth() + 1;
-  const year = currDate.getFullYear();
-  const monthIdentifier = `${year}-${currMonth}`;
-  functions.logger.info("MONTH IDENTIFIER", monthIdentifier);
-  const docRef = await db.collection("leaderboard").doc(monthIdentifier);
-  docRef.collection("monthly-data").doc(userId.toString()).set(data, {merge: true});
+const updateLeaderboardData = async (userId, data, monthStart, db) => {
+  const monthIdentifier = `${monthStart.getUTCFullYear()}-${monthStart.getUTCMonth() + 1}`;
+  await db.collection("leaderboard").doc(monthIdentifier)
+      .collection("monthly-data").doc(userId.toString()).set(data, {merge: true});
 };
 
-const writeMonthlyData = async (db) => {
+const writeMonthlyData = async (db, now = new Date()) => {
   const users = await getOptedInUsers(db);
 
-  users.forEach((user) => {
-    const [userId, firstName] = user;
-    getActivityDataForCurrMonth(userId, firstName, db).then((data) => {
-      updateLeaderboardData(userId, data, db).then(() => {
-        functions.logger.info(`Updated leaderboard for ${firstName}:`, userId);
-      });
-    });
-  });
+  for (const monthStart of getMonthsToUpdate(now)) {
+    // allSettled so one user's failure doesn't stop everyone else's update.
+    const results = await Promise.allSettled(users.map(async ([userId, firstName]) => {
+      const data = await getActivityDataForMonth(userId, firstName, monthStart, db);
+      await updateLeaderboardData(userId, data, monthStart, db);
+    }));
+    const failures = results.filter((result) => result.status === "rejected");
+    failures.forEach((failure) => functions.logger.error("Leaderboard update failed:", failure.reason));
+    functions.logger.info(`Updated ${users.length - failures.length} of ${users.length} users for month starting ${monthStart.toISOString()}`);
+  }
 };
 
 exports.writeMonthlyData = writeMonthlyData;
-exports.getActivityDataForCurrMonth = getActivityDataForCurrMonth;
+exports.getActivityDataForMonth = getActivityDataForMonth;

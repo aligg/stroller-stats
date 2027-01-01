@@ -45,7 +45,8 @@ Firebase Cloud Functions + Firestore.
    verification (`VERIFY_TOKEN = "STROLLER-STATS"`); POST processes new activity events via
    `handlePost`.
 3. **`writeMonthlyData`** (`onSchedule`, hourly 7:00–20:00 America/Los_Angeles) — recomputes the
-   current month's leaderboard totals for opted-in users (`functions/monthlyData.js`).
+   current month's leaderboard totals for opted-in users (`functions/monthlyData.js`). Months are
+   UTC. For the first 7 days of a month it also recomputes the previous month, to catch late uploads.
 
 ### Activity ingestion flow (the core of the backend)
 Strava activity created → webhook POST → `handlePost`: fetch refresh token from `users`, exchange
