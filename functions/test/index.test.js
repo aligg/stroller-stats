@@ -279,9 +279,9 @@ describe("writeMonthlyData", () => {
     await writeMonthlyData(db, new Date("2026-12-31T23:00:00Z"));
     assert.strictEqual((await leaderboardRow("2026-12")).run_distance, 20000);
 
-    // Run started 2:47pm Pacific, uploaded after 4pm (January in UTC)
+    // Run started 2:47pm Pacific, uploaded after 4pm (January in UTC); last job of the grace period
     await addRun("2026-12-31T22:47:00Z", 11000);
-    await writeMonthlyData(db, new Date("2027-01-01T01:00:00Z"));
+    await writeMonthlyData(db, new Date("2027-01-03T23:00:00Z"));
 
     assert.strictEqual((await leaderboardRow("2026-12")).run_distance, 31000);
     assert.strictEqual((await leaderboardRow("2027-1")).run_distance, 0);
@@ -289,7 +289,7 @@ describe("writeMonthlyData", () => {
 
   it("leaves the previous month alone once the grace period ends", async () => {
     await addRun("2026-12-20T18:00:00Z", 20000);
-    await writeMonthlyData(db, new Date("2027-01-08T00:00:00Z"));
+    await writeMonthlyData(db, new Date("2027-01-04T00:00:00Z"));
     assert.strictEqual(await leaderboardRow("2026-12"), undefined);
     assert.strictEqual((await leaderboardRow("2027-1")).run_distance, 0);
   });

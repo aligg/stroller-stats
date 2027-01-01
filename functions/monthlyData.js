@@ -6,7 +6,7 @@ const RUN_TYPES = ["Run", "TrailRun"];
 
 // How many days into a new month we keep recomputing the previous one, so runs
 // uploaded after the last job of the month (or synced late) still count.
-const PREVIOUS_MONTH_GRACE_DAYS = 7;
+const PREVIOUS_MONTH_GRACE_DAYS = 3;
 
 /**
  * Lists the months (as UTC month starts) whose leaderboards need recomputing.
