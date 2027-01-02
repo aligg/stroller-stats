@@ -91,6 +91,11 @@ describe("stravaWebhookv2", () => {
     assert.strictEqual(await stored(), undefined);
   });
 
+  it("doesn't call Strava about a deleted activity we never stored", async () => {
+    assert.strictEqual(await post(event({aspect_type: "delete"})), 200);
+    assert.strictEqual(calls.length, 0);
+  });
+
   it("asks Strava to retry when a new or updated activity can't be found", async () => {
     await storeActivity();
     strava.activity = reply(404);

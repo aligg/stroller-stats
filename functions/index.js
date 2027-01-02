@@ -391,12 +391,16 @@ const parseWebhookEvent = (body) => {
   return {object_type, object_id, aspect_type, owner_id, event_time};
 };
 
-const removeStoredActivity = async (userId, activityId) => {
-  const ref = db.collection("activities").doc(activityId.toString());
-  const doc = await ref.get();
+const getStoredActivity = async (userId, activityId) => {
+  const doc = await db.collection("activities").doc(activityId.toString()).get();
   // The owner check stops a forged event from removing someone else's activity.
-  if (!doc.exists || doc.get("user_id") !== userId) return;
-  await ref.delete();
+  return doc.exists && doc.get("user_id") === userId ? doc : null;
+};
+
+const removeStoredActivity = async (userId, activityId) => {
+  const doc = await getStoredActivity(userId, activityId);
+  if (!doc) return;
+  await doc.ref.delete();
   logger.info("Removed activity", activityId);
 };
 
@@ -406,6 +410,9 @@ const removeStoredActivity = async (userId, activityId) => {
  * @param {object} event from parseWebhookEvent
  */
 const syncActivity = async ({owner_id: userId, object_id: activityId, aspect_type}) => {
+  // Most deleted activities were never tagged, so there's nothing to check with Strava.
+  if (aspect_type === "delete" && !await getStoredActivity(userId, activityId)) return;
+
   const userDoc = await getUser(userId);
   if (!userDoc) {
     logger.info("Ignoring event for unknown user", userId);
