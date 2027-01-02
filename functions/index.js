@@ -1,4 +1,4 @@
-/* eslint-disable max-len, camelcase */
+/* eslint-disable max-len */
 
 // The Firebase Admin SDK to access Firestore.
 const admin = require("firebase-admin");
@@ -60,6 +60,21 @@ const requireAuth = async (request, res, next) => {
 };
 
 /**
+ * Retrieve refresh token from the db
+ * @param {number} userId
+ * @return {number}
+ */
+const getRefreshToken = async (userId) => {
+  return db.collection("users")
+      .where("user_id", "==", userId)
+      .limit(1)
+      .get()
+      .then((data) => {
+        return data.docs[0].get("refresh_token");
+      });
+};
+
+/**
  * Call to Strava to get a fresh access token
  * @param {number} refreshToken
  * @param {string} grantType
@@ -84,23 +99,16 @@ const getAccessToken = async (refreshToken, grantType) => {
   return data;
 };
 
-/**
- * Gets a working access token for a user and saves the tokens Strava returns.
- * Strava can rotate the refresh token, which invalidates the old one at once.
- * @param {object} userDoc Firestore snapshot of the user
- * @return {string} access token
- */
-const refreshAccessToken = async (userDoc) => {
-  const tokenResp = await getAccessToken(userDoc.get("refresh_token"), "refresh_token");
-  if (!tokenResp.access_token || !tokenResp.refresh_token) {
-    throw new Error(`Strava token refresh failed: ${tokenResp.message}`);
+// Strava can rotate the refresh token, which invalidates the old one at once.
+const saveTokens = async (userId, tokens) => {
+  if (!tokens.access_token || !tokens.refresh_token) {
+    throw new Error(`Strava token refresh failed: ${tokens.message}`);
   }
-  await userDoc.ref.update({
-    access_token: tokenResp.access_token,
-    refresh_token: tokenResp.refresh_token,
-    expires_at: tokenResp.expires_at,
+  await db.collection("users").doc(userId.toString()).update({
+    access_token: tokens.access_token,
+    refresh_token: tokens.refresh_token,
+    expires_at: tokens.expires_at,
   });
-  return tokenResp.access_token;
 };
 
 const getPartialDistance = (text) => {
@@ -168,22 +176,18 @@ const formatActivity = (data, isKilometersUser) => {
   };
 };
 
-/**
- * Fetches an activity from Strava.
- * @param {string} accessToken
- * @param {number} activityId
- * @param {boolean} isKilometersUser
- * @return {object|null} null if the activity is gone or no longer visible to us
- */
 const getActivity = async (accessToken, activityId, isKilometersUser) => {
+  logger.info("top of get activity");
   const response = await fetch(`https://www.strava.com/api/v3/activities/${activityId}?include_all_efforts=false`, {
     headers: {authorization: `Bearer ${accessToken}`},
   });
   if (response.status === 404) return null;
-  if (!response.ok) {
-    throw new Error(`Strava returned ${response.status} for activity ${activityId}`);
-  }
-  return formatActivity(await response.json(), isKilometersUser);
+  if (!response.ok) throw new Error(`Strava returned ${response.status} for activity ${activityId}`);
+  const data = await response.json();
+
+  const activity = formatActivity(data, isKilometersUser);
+
+  return activity;
 };
 
 const addActivityToDB = async (activityData) => {
@@ -286,8 +290,8 @@ const isAlreadyProcessed = (description) => {
 };
 
 const updateDescription = async (recentActivity, accessToken) => {
-  // Null when the hashtag is only in the title.
   const description = recentActivity.description || "";
+  logger.info("top of update description");
 
   // if already wrote, exit
   if (isAlreadyProcessed(description)) {
@@ -300,17 +304,16 @@ const updateDescription = async (recentActivity, accessToken) => {
   const activityId = recentActivity.activity_id;
   const currMonth = new Date(recentActivity.start_date).toLocaleString("default", {month: "long"});
 
-  const prefix = description ? `${description}\n` : "";
   let totalDistance;
   let updatedDescription;
 
   if (recentActivity.is_pack) {
     totalDistance = await retrieveMonthlyPackDistance(recentActivity, isKilometersUser);
-    updatedDescription = prefix.concat(`${totalDistance} ${currMonth} pack ${distanceUnit} | ${STROLLER_STATS_URL}`);
+    updatedDescription = description.concat("\n", `${totalDistance} ${currMonth} pack ${distanceUnit} | ${STROLLER_STATS_URL}`);
   } else {
     totalDistance = await retrieveMonthlyStrollerDistance(recentActivity, isKilometersUser);
     const activityName = RUN_TYPES.includes(recentActivity.sport_type) ? "run" : "walk";
-    updatedDescription = prefix.concat(`${totalDistance} ${currMonth} stroller ${activityName} ${distanceUnit} | ${STROLLER_STATS_URL}`);
+    updatedDescription = description.concat("\n", `${totalDistance} ${currMonth} stroller ${activityName} ${distanceUnit} | ${STROLLER_STATS_URL}`);
   }
 
   const requestOptions = {
@@ -319,15 +322,16 @@ const updateDescription = async (recentActivity, accessToken) => {
     headers: {"authorization": `Bearer ${accessToken}`, "Content-Type": "application/json"},
     body: JSON.stringify({description: updatedDescription}),
   };
-  const response = await fetch(`https://www.strava.com/api/v3/activities/${activityId}`, requestOptions);
-  if (response.ok) {
-    logger.info("Updated description", activityId);
-  } else if (response.status === 429 || response.status >= 500) {
-    throw new Error(`Strava returned ${response.status} updating activity ${activityId}`);
-  } else {
-    // Retrying won't help, e.g. the user didn't grant write access.
-    logger.warn(`Could not update description for ${activityId}: ${response.status}`);
-  }
+  await fetch(`https://www.strava.com/api/v3/activities/${activityId}`, requestOptions).then((response) => {
+    if (response.ok) {
+      logger.info("Updated description", activityId);
+    } else {
+      // pass
+      logger.info("potential problem with write to description.");
+    }
+  }).catch((err) => {
+    logger.info(err);
+  });
 };
 
 /**
@@ -337,25 +341,21 @@ const updateDescription = async (recentActivity, accessToken) => {
  * I ran creation request from the command line after deploying the GET portion
  *
  */
-exports.stravaWebhookv2 = onRequest(async (request, response) => {
+exports.stravaWebhookv2 = onRequest((request, response) => {
   if (request.method === "POST") {
-    const event = parseWebhookEvent(request.body);
-    if (!event) {
-      return response.status(400).send("Invalid event");
-    }
-    logger.info("Received webhook event", event);
-    if (event.object_type === "athlete") {
-      // Sent when a user disconnects the app. Their data is left as is.
-      return response.status(200).send("Ignored athlete event.");
-    }
-    try {
-      await syncActivity(event);
+    logger.info("Received webhook event", {
+      query: request.query,
+      body: request.body,
+    });
+    const {owner_id: userId, object_id: activityId, aspect_type: aspectType} = request.body;
+
+    handlePost(userId, activityId, aspectType).then(() => {
       response.status(200).send("Completed post handling.");
-    } catch (error) {
+    }).catch((error) => {
       // Strava retries on anything but a 200, up to three attempts in total.
-      logger.error(`Could not handle event for activity ${event.object_id}:`, error);
+      logger.error(`Could not handle event for activity ${activityId}:`, error);
       response.status(500).send("Could not handle event");
-    }
+    });
   } else if (request.method === "GET") {
     const VERIFY_TOKEN = "STROLLER-STATS";
     const mode = request.query["hub.mode"];
@@ -375,74 +375,29 @@ exports.stravaWebhookv2 = onRequest(async (request, response) => {
   }
 });
 
-/**
- * Validates a webhook body and keeps only the fields we use. The endpoint is
- * public, so nothing in an event can be trusted beyond "go check with Strava".
- * @param {object} body
- * @return {object|null}
- */
-const parseWebhookEvent = (body) => {
-  const {object_type, object_id, aspect_type, owner_id, event_time} = body || {};
-  if (!["activity", "athlete"].includes(object_type) ||
-    !["create", "update", "delete"].includes(aspect_type) ||
-    ![object_id, owner_id, event_time].every((value) => Number.isSafeInteger(value) && value > 0)) {
-    return null;
-  }
-  return {object_type, object_id, aspect_type, owner_id, event_time};
-};
+const handlePost = async (userId, activityId, aspectType) => {
+  const activityDoc = await db.collection("activities").doc(activityId.toString()).get();
+  // The endpoint is public, so only ever remove the event owner's own activity.
+  const hasStoredActivity = activityDoc.exists && activityDoc.get("user_id") === userId;
+  if (aspectType === "delete" && !hasStoredActivity) return;
 
-const getStoredActivity = async (userId, activityId) => {
-  const doc = await db.collection("activities").doc(activityId.toString()).get();
-  // The owner check stops a forged event from removing someone else's activity.
-  return doc.exists && doc.get("user_id") === userId ? doc : null;
-};
-
-const removeStoredActivity = async (userId, activityId) => {
-  const doc = await getStoredActivity(userId, activityId);
-  if (!doc) return;
-  await doc.ref.delete();
-  logger.info("Removed activity", activityId);
-};
-
-/**
- * Makes our copy of an activity match Strava's. Used for every event type, so
- * it's safe to run repeatedly and in any order.
- * @param {object} event from parseWebhookEvent
- */
-const syncActivity = async ({owner_id: userId, object_id: activityId, aspect_type}) => {
-  // Most deleted activities were never tagged, so there's nothing to check with Strava.
-  if (aspect_type === "delete" && !await getStoredActivity(userId, activityId)) return;
-
-  const userDoc = await getUser(userId);
-  if (!userDoc) {
-    logger.info("Ignoring event for unknown user", userId);
-    return;
-  }
-  const accessToken = await refreshAccessToken(userDoc);
+  const refreshToken = await getRefreshToken(userId);
+  const accessResp = await getAccessToken(refreshToken, "refresh_token");
+  await saveTokens(userId, accessResp);
   const isKilometersUser = await getIsKilometersUser(userId);
-  const activity = await getActivity(accessToken, activityId, isKilometersUser);
-  if (!activity) {
-    if (aspect_type !== "delete") {
-      // It may not be readable yet, so let Strava retry rather than lose it.
-      throw new Error(`Strava can't find activity ${activityId} after a ${aspect_type} event`);
-    }
-    await removeStoredActivity(userId, activityId);
+  const recentActivity = await getActivity(accessResp.access_token, activityId, isKilometersUser);
+  if (!recentActivity) {
+    // A new activity may not be readable yet, so let Strava retry.
+    if (aspectType !== "delete") throw new Error(`Strava can't find activity ${activityId}`);
+    await activityDoc.ref.delete();
     return;
   }
-  if (activity.user_id !== userId) {
-    logger.warn(`Ignoring event: activity ${activityId} does not belong to ${userId}`);
-    return;
-  }
-  const isStored = await addActivityToDB(activity);
-  if (!isStored) {
-    // Hashtag removed, or changed to a sport we don't count.
-    await removeStoredActivity(userId, activityId);
-  }
-  if (activity.is_stroller || activity.is_pack) {
-    await updateDescription(activity, accessToken);
+  const isCounted = await addActivityToDB(recentActivity);
+  if (!isCounted && hasStoredActivity) await activityDoc.ref.delete();
+  if (recentActivity.is_stroller || recentActivity.is_pack) {
+    await updateDescription(recentActivity, accessResp.access_token);
   }
 };
-
 /**
  *
  * @param {*} meters
@@ -840,6 +795,7 @@ app.get("/leaderboard", async (request, response) => {
   response.status(200).send(JSON.stringify({currMonthData, lastMonthData}));
 });
 
+/* eslint-disable camelcase */
 app.get("/hall-of-fame", async (req, res) => {
   try {
     // 1️⃣ Get all leaderboard-eligible users

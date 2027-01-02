@@ -42,17 +42,16 @@ Firebase Cloud Functions + Firestore.
    sets `request.userId`; never take a user id from the URL or body. `/leaderboard` and
    `/hall-of-fame` are public.
 2. **`stravaWebhookv2`** (`onRequest`) — Strava webhook receiver. GET handles subscription
-   verification (`VERIFY_TOKEN = "STROLLER-STATS"`); POST runs `syncActivity`
-   and returns 500 on failure, so Strava retries (three attempts in total).
+   verification (`VERIFY_TOKEN = "STROLLER-STATS"`); POST processes new activity events via
+   `handlePost` and returns 500 on failure, so Strava retries (three attempts in total). Delete
+   events remove the stored activity once Strava confirms it's gone.
 3. **`writeMonthlyData`** (`onSchedule`, hourly 7:00–20:00 America/Los_Angeles) — recomputes the
    current month's leaderboard totals for opted-in users (`functions/monthlyData.js`). Months are
    UTC. For the first 3 days of a month it also recomputes the previous month, to catch late uploads.
 
 ### Activity ingestion flow (the core of the backend)
-Strava event → webhook POST → `syncActivity`: refresh the user's Strava tokens and save them (Strava
-can rotate the refresh token), fetch the full activity, then make our copy match. Activities that
-were deleted on Strava or are no longer tagged are removed. The endpoint is public, so never act on
-an event without checking Strava. `formatActivity` classifies each activity:
+Strava activity created → webhook POST → `handlePost`: fetch refresh token from `users`, exchange
+for access token, fetch the full activity from Strava, then `formatActivity` classifies it:
 - **Stroller** if title/description contains `#strollerstats` or `#strollermiles`.
 - **Pack** if it contains `#packmiles` or `#packstats` (stroller always wins over pack).
 - `#strollerstats(N)` / `#strollermiles(N)` lets users log a *partial* distance N (used when
