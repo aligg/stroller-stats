@@ -22,7 +22,7 @@ Firebase Cloud Functions + Firestore.
 ### Backend (`functions/` directory — run all commands from there)
 - `firebase emulators:start --only firestore` — start the Firestore emulator (port 8080),
   required before running backend tests
-- `npm test` — runs `node --test test/index.test.js` against the emulator
+- `npm test` — runs `test/index.test.js` and `test/webhook.test.js` against the emulator
   (`FIRESTORE_EMULATOR_HOST=localhost:8080`). The emulator must already be running.
 - `npm run serve` — run the functions emulator locally
 - `npm run lint` / `npm run lint:fix` — ESLint (Google config). Lint passes as a `predeploy`
@@ -43,7 +43,8 @@ Firebase Cloud Functions + Firestore.
    `/hall-of-fame` are public.
 2. **`stravaWebhookv2`** (`onRequest`) — Strava webhook receiver. GET handles subscription
    verification (`VERIFY_TOKEN = "STROLLER-STATS"`); POST processes new activity events via
-   `handlePost`.
+   `handlePost` and returns 500 on failure, so Strava retries (three attempts in total). Delete
+   events remove the stored activity once Strava confirms it's gone.
 3. **`writeMonthlyData`** (`onSchedule`, hourly 7:00–20:00 America/Los_Angeles) — recomputes the
    current month's leaderboard totals for opted-in users (`functions/monthlyData.js`). Months are
    UTC. For the first 3 days of a month it also recomputes the previous month, to catch late uploads.
